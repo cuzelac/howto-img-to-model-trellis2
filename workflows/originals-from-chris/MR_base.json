@@ -1,0 +1,162 @@
+{
+  "1": {
+    "class_type": "Trellis2LoadModel",
+    "inputs": {
+      "modelname": "microsoft/TRELLIS.2-4B",
+      "backend": "sdpa",
+      "device": "cuda",
+      "low_vram": true,
+      "keep_models_loaded": false
+    }
+  },
+
+  "2": { "class_type": "Trellis2LoadImageWithTransparency", "inputs": { "image": "front_v2_clahe.png" } },
+  "3": { "class_type": "Trellis2LoadImageWithTransparency", "inputs": { "image": "left_i2v_v2_clahe.png" } },
+  "4": { "class_type": "Trellis2LoadImageWithTransparency", "inputs": { "image": "back_v2_clahe.png" } },
+  "5": { "class_type": "Trellis2LoadImageWithTransparency", "inputs": { "image": "right_v2_clahe.png" } },
+
+  "6": { "class_type": "Trellis2PreProcessImage", "inputs": { "image": ["2", 2], "padding": 25, "remove_background": true } },
+  "7": { "class_type": "Trellis2PreProcessImage", "inputs": { "image": ["3", 2], "padding": 25, "remove_background": true } },
+  "8": { "class_type": "Trellis2PreProcessImage", "inputs": { "image": ["4", 2], "padding": 25, "remove_background": true } },
+  "9": { "class_type": "Trellis2PreProcessImage", "inputs": { "image": ["5", 2], "padding": 25, "remove_background": true } },
+
+  "10": {
+    "class_type": "Trellis2MeshWithVoxelMultiViewGenerator",
+    "_meta": { "title": "Generation — R12D_A1 winning CLAHE settings" },
+    "inputs": {
+      "pipeline_type": "1024",
+      "sparse_structure_steps": 50,
+      "sparse_structure_guidance_strength": 12.0,
+      "sparse_structure_guidance_rescale": 0.05,
+      "sparse_structure_rescale_t": 4,
+      "shape_steps": 50,
+      "shape_guidance_strength": 12.0,
+      "shape_guidance_rescale": 0.05,
+      "shape_rescale_t": 4,
+      "texture_steps": 12,
+      "texture_guidance_strength": 3,
+      "texture_guidance_rescale": 0.2,
+      "texture_rescale_t": 3,
+      "max_num_tokens": 999999,
+      "sparse_structure_resolution": 32,
+      "generate_texture_slat": false,
+      "sparse_structure_guidance_interval_start": 0.1,
+      "sparse_structure_guidance_interval_end": 1,
+      "shape_guidance_interval_start": 0.1,
+      "shape_guidance_interval_end": 1,
+      "texture_guidance_interval_start": 0,
+      "texture_guidance_interval_end": 0.9,
+      "use_tiled_decoder": true,
+      "front_axis": "z",
+      "blend_temperature": 1.0,
+      "sampler": "euler",
+      "pipeline": ["1", 0],
+      "front_image": ["6", 0],
+      "left_image": ["7", 0],
+      "back_image": ["8", 0],
+      "right_image": ["9", 0],
+      "seed": 1330381009
+    }
+  },
+
+  "11": {
+    "class_type": "Trellis2ReconstructMeshWithQuad",
+    "_meta": { "title": "Pre-refiner reconstruct" },
+    "inputs": { "mesh": ["10", 0], "remesh_band": 1, "resolution": 1024, "remove_floaters": true, "remove_inner_faces": true }
+  },
+  "12": {
+    "class_type": "Trellis2SimplifyMesh",
+    "inputs": { "mesh": ["11", 0], "target_face_num": 2000000, "method": "Cumesh" }
+  },
+  "13": {
+    "class_type": "Trellis2FillHolesWithMeshlib",
+    "inputs": { "mesh": ["12", 0] }
+  },
+  "14": {
+    "class_type": "Trellis2MeshWithVoxelToTrimesh",
+    "inputs": { "mesh": ["13", 0], "reorient_vertices": "90 degrees" }
+  },
+
+  "15": {
+    "class_type": "Trellis2ExportMesh",
+    "_meta": { "title": "Export pre-refiner (white mesh)" },
+    "inputs": { "trimesh": ["14", 0], "filename_prefix": "MR_base_PreRefine", "file_format": "glb" }
+  },
+
+  "16": {
+    "class_type": "Trellis2Continue",
+    "_meta": { "title": "Gate: wait for pre-refiner export before refining" },
+    "inputs": { "input_1": ["14", 0], "input_2": ["15", 0] }
+  },
+
+  "17": {
+    "class_type": "Trellis2MeshRefiner",
+    "_meta": { "title": "MeshRefiner — defaults from UI workflow" },
+    "inputs": {
+      "pipeline": ["1", 0],
+      "trimesh": ["16", 0],
+      "image": ["6", 0],
+      "seed": 12345,
+      "resolution": 1024,
+      "shape_steps": 25,
+      "shape_guidance_strength": 6.5,
+      "shape_guidance_rescale": 0.2,
+      "shape_rescale_t": 4,
+      "texture_steps": 25,
+      "texture_guidance_strength": 3,
+      "texture_guidance_rescale": 0.2,
+      "texture_rescale_t": 3,
+      "max_num_tokens": 999999,
+      "generate_texture_slat": false,
+      "downsampling": 16,
+      "shape_guidance_interval_start": 0.1,
+      "shape_guidance_interval_end": 1,
+      "texture_guidance_interval_start": 0,
+      "texture_guidance_interval_end": 0.9,
+      "use_tiled_decoder": true,
+      "max_views": 4,
+      "sampler": "euler"
+    }
+  },
+
+  "18": {
+    "class_type": "Trellis2ReconstructMeshWithQuad",
+    "_meta": { "title": "Post-refiner reconstruct" },
+    "inputs": { "mesh": ["17", 0], "remesh_band": 1, "resolution": 1024, "remove_floaters": true, "remove_inner_faces": true }
+  },
+  "19": {
+    "class_type": "Trellis2SimplifyMesh",
+    "inputs": { "mesh": ["18", 0], "target_face_num": 2000000, "method": "Cumesh" }
+  },
+  "20": {
+    "class_type": "Trellis2FillHolesWithMeshlib",
+    "inputs": { "mesh": ["19", 0] }
+  },
+  "21": {
+    "class_type": "Trellis2MeshWithVoxelToTrimesh",
+    "inputs": { "mesh": ["20", 0], "reorient_vertices": "90 degrees" }
+  },
+
+  "22": {
+    "class_type": "Trellis2ExportMesh",
+    "_meta": { "title": "Export post-refiner (refined mesh)" },
+    "inputs": { "trimesh": ["21", 0], "filename_prefix": "MR_base_Refined", "file_format": "glb" }
+  },
+
+  "23": {
+    "class_type": "Trellis2Continue",
+    "_meta": { "title": "Gate: wait for refined export before smoothing" },
+    "inputs": { "input_1": ["21", 0], "input_2": ["22", 0] }
+  },
+
+  "24": {
+    "class_type": "Trellis2SmoothNormals",
+    "inputs": { "trimesh": ["23", 0] }
+  },
+
+  "25": {
+    "class_type": "Trellis2ExportMesh",
+    "_meta": { "title": "Export smoothed (final textured mesh)" },
+    "inputs": { "trimesh": ["24", 0], "filename_prefix": "MR_base_Smoothed", "file_format": "glb" }
+  }
+}

@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Image → 3D Model: A Working Method</title>
+<meta name="description" content="A practical guide to turning a single concept image into a detailed, printable 3D mesh using ComfyUI, Wan 2.2, and TRELLIS.2. This isn&#x27;t theory. It&#x27;s the method behind a donkey hea">
+<style>
+:root{
+  --bg:#12100e; --bg-soft:#1a1714; --bg-card:#1f1b17;
+  --ink:#e8e2d9; --ink-dim:#a89c8d; --ink-faint:#7a6f62;
+  --ember:#e2703a; --ember-soft:#c4552a; --rule:#332c26;
+  --ok:#7fa86b;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:16.5px; line-height:1.68;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--ember); text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- shell ---------- */
+.shell{display:grid; grid-template-columns:266px minmax(0,1fr); gap:0; max-width:1240px; margin:0 auto}
+.side{
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  border-right:1px solid var(--rule); padding:30px 20px 50px; background:var(--bg-soft);
+}
+.side::-webkit-scrollbar{width:7px}
+.side::-webkit-scrollbar-thumb{background:var(--rule); border-radius:4px}
+.main{padding:52px 56px 120px; min-width:0}
+
+.brandmark{font-family:var(--mono); font-size:10.5px; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--ember); margin-bottom:6px}
+.brandsub{font-size:13px; color:var(--ink-faint); margin-bottom:26px; line-height:1.45}
+
+nav a{display:block; padding:5px 10px; margin:1px 0; border-radius:5px;
+  color:var(--ink-dim); font-size:13.5px; border-left:2px solid transparent}
+nav a:hover{background:rgba(226,112,58,.08); color:var(--ink); text-decoration:none}
+nav a.h3{padding-left:22px; font-size:12.8px; color:var(--ink-faint)}
+nav a.active{color:var(--ember); border-left-color:var(--ember); background:rgba(226,112,58,.07)}
+
+/* ---------- masthead ---------- */
+.masthead{border-bottom:1px solid var(--rule); padding-bottom:26px; margin-bottom:34px}
+.masthead h1{margin:0 0 12px; font-size:2.35rem; line-height:1.14; letter-spacing:-.02em}
+.standfirst{font-size:1.08rem; color:var(--ink-dim); margin:0; max-width:60ch}
+
+/* ---------- type ---------- */
+h2{font-size:1.42rem; margin:2.6em 0 .7em; padding-top:.35em; letter-spacing:-.01em;
+   border-top:1px solid var(--rule)}
+h2:first-of-type{border-top:none}
+h3{font-size:1.09rem; margin:2em 0 .55em; color:#f2ece3}
+p,li{max-width:74ch}
+strong{color:#fff; font-weight:600}
+hr{border:none; border-top:1px solid var(--rule); margin:2.6em 0}
+
+code{font-family:var(--mono); font-size:.855em; background:#241f1a;
+  border:1px solid var(--rule); border-radius:4px; padding:.1em .38em; color:#f0c9a8}
+pre{background:#0d0b09; border:1px solid var(--rule); border-left:3px solid var(--ember-soft);
+  border-radius:7px; padding:15px 17px; overflow-x:auto; font-size:13.2px; line-height:1.6}
+pre code{background:none; border:none; padding:0; color:#d8d0c4; font-size:inherit}
+pre::-webkit-scrollbar{height:8px}
+pre::-webkit-scrollbar-thumb{background:var(--rule); border-radius:4px}
+
+blockquote{margin:1.5em 0; padding:14px 20px; background:rgba(226,112,58,.07);
+  border-left:3px solid var(--ember); border-radius:0 7px 7px 0}
+blockquote p{margin:.4em 0}
+blockquote strong:first-child{color:var(--ember)}
+
+table{border-collapse:collapse; width:100%; margin:1.5em 0; font-size:14.2px; display:block; overflow-x:auto}
+th,td{border:1px solid var(--rule); padding:9px 13px; text-align:left; vertical-align:top}
+th{background:#241f1a; font-weight:600; color:#fff; white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.017)}
+td code{white-space:nowrap}
+
+ul,ol{padding-left:1.35em}
+li{margin:.42em 0}
+
+/* ---------- pipeline diagram ---------- */
+.pipe{background:#0d0b09; border:1px solid var(--rule); border-radius:8px;
+  padding:18px 20px; font-family:var(--mono); font-size:13px; line-height:1.75;
+  color:var(--ink-dim); overflow-x:auto; margin:1.6em 0}
+.pipe b{color:var(--ember); font-weight:600}
+
+/* ---------- downloads ---------- */
+.dl-group{margin:1.9em 0}
+.dl-group > p.dl-note{color:var(--ink-dim); font-size:14.5px; margin:.2em 0 1em}
+.dl{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:11px}
+.card{display:flex; gap:12px; align-items:flex-start; background:var(--bg-card);
+  border:1px solid var(--rule); border-radius:8px; padding:13px 15px;
+  transition:border-color .13s, transform .13s}
+.card:hover{border-color:var(--ember-soft); transform:translateY(-1px); text-decoration:none}
+.card .ic{flex:none; width:30px; height:30px; border-radius:6px; display:grid; place-items:center;
+  background:rgba(226,112,58,.12); color:var(--ember); font-family:var(--mono);
+  font-size:9.5px; font-weight:700; letter-spacing:.02em}
+.card .tx{min-width:0}
+.card .nm{font-family:var(--mono); font-size:12.6px; color:#f0c9a8; word-break:break-all; line-height:1.4}
+.card .ds{font-size:12.6px; color:var(--ink-faint); margin-top:3px; line-height:1.45}
+
+/* ---------- misc ---------- */
+.tag{display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.1em;
+  text-transform:uppercase; padding:3px 8px; border-radius:20px; vertical-align:middle;
+  margin-left:8px; border:1px solid}
+.tag.good{color:var(--ok); border-color:rgba(127,168,107,.4); background:rgba(127,168,107,.09)}
+.tag.check{color:var(--ember); border-color:rgba(226,112,58,.4); background:rgba(226,112,58,.09)}
+
+.foot{margin-top:70px; padding-top:22px; border-top:1px solid var(--rule);
+  color:var(--ink-faint); font-size:13.5px}
+
+.top{position:fixed; right:22px; bottom:22px; width:40px; height:40px; border-radius:50%;
+  background:var(--bg-card); border:1px solid var(--rule); color:var(--ink-dim);
+  display:grid; place-items:center; cursor:pointer; opacity:0; pointer-events:none;
+  transition:opacity .2s; font-size:17px}
+.top.on{opacity:1; pointer-events:auto}
+.top:hover{border-color:var(--ember); color:var(--ember)}
+
+@media(max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .side{position:static; height:auto; border-right:none; border-bottom:1px solid var(--rule); padding:22px}
+  .side nav{column-count:2; column-gap:16px}
+  .main{padding:30px 22px 80px}
+  .masthead h1{font-size:1.75rem}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brandmark">One image &rarr; 3D</div>
+    <div class="brandsub">ComfyUI &middot; Wan 2.2 &middot; TRELLIS.2</div>
+    <nav><a class="" href="#read-this-first-provenance">Read this first: provenance</a>
+<a class="" href="#what-youll-actually-get">What you&#x27;ll actually get</a>
+<a class="" href="#hardware">Hardware</a>
+<a class="" href="#install">Install</a>
+<a class="h3" href="#1-comfyui-trellis2">1. ComfyUI-Trellis2</a>
+<a class="h3" href="#2-multi-view-refiner-recommended">2. Multi-view refiner (recommended)</a>
+<a class="h3" href="#3-models">3. Models</a>
+<a class="h3" href="#4-python-deps-for-the-helper-scripts">4. Python deps for the helper scripts</a>
+<a class="" href="#the-pipeline">The pipeline</a>
+<a class="h3" href="#stage-0-prepare-the-hero-image">Stage 0 — Prepare the hero image</a>
+<a class="h3" href="#stage-1-orbit-video">Stage 1 — Orbit video</a>
+<a class="h3" href="#stage-2-extract-frames-then-actually-verify-them">Stage 2 — Extract frames, then actually verify them</a>
+<a class="h3" href="#stage-3-mask-out-what-you-dont-want">Stage 3 — Mask out what you don&#x27;t want</a>
+<a class="h3" href="#stage-4-clahe-preprocessing-model-food">Stage 4 — CLAHE preprocessing (&quot;model food&quot;)</a>
+<a class="h3" href="#stage-5-generate-geometry">Stage 5 — Generate geometry</a>
+<a class="h3" href="#stage-6-refine">Stage 6 — Refine</a>
+<a class="h3" href="#stage-7-texture">Stage 7 — Texture</a>
+<a class="" href="#gotchas">Gotchas</a>
+<a class="" href="#whats-in-this-bundle">What&#x27;s in this bundle</a>
+<a class="h3" href="#reading-it-offline-or-hosting-it">Reading it offline or hosting it</a>
+<a class="" href="#rough-time-budget">Rough time budget</a>
+<a class="" href="#downloads">Downloads</a></nav>
+  </aside>
+  <main class="main">
+    <header class="masthead">
+      <h1>One Image → 3D Model: A Working Method</h1>
+      <p class="standfirst">A practical guide to turning a single concept image into a detailed, printable 3D mesh using ComfyUI, Wan 2.2, and TRELLIS.2. This isn&#x27;t theory. It&#x27;s the method behind a donkey headdress that was printed, painted, and worn on stage in a production of *A Midsummer Night&#x27;s Dream*. It&#x27;s written down because getting here took about 50 mesh experiments and one bug that cost weeks.</p>
+    </header>
+    <hr />
+<h2 id="read-this-first-provenance">Read this first: provenance</h2>
+<p>You're getting two sets of workflows, and the difference matters.</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it is</th>
+<th>Trust level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workflows/originals-from-chris/</code></td>
+<td>The exact files that ran on my machine and produced the final mesh. Cluttered, rig-specific, dependent on ~6 custom node packs.</td>
+<td><strong>Known good.</strong> These worked.</td>
+</tr>
+<tr>
+<td><code>workflows/*.json</code></td>
+<td>Clean API-format workflows derived from those originals. Minimal, no custom-node clutter, commented.</td>
+<td><strong>Structurally checked, never executed.</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The clean ones were built from the originals' known-good parameter names and validated for
+JSON structure and link integrity — but they have not been run end to end. Node parameter
+names in particular can drift between versions of ComfyUI-Trellis2.</p>
+<p>So there's a validator: <strong><code>scripts/comfy_workflow.py verify</code></strong> checks every <code>class_type</code>
+and every input name in a workflow against your actual running ComfyUI, in about a second.
+Run it before you run anything else. If a name has drifted, it tells you exactly which one
+and suggests the closest match.</p>
+<pre><code class="language-bash">python scripts/comfy_workflow.py verify workflows/*.json
+</code></pre>
+<p>If the clean workflows give you trouble, fall back to the originals and rebuild from there.</p>
+<hr />
+<h2 id="what-youll-actually-get">What you'll actually get</h2>
+<p>A watertight, high-poly, textured GLB — good enough to take into Blender for print prep.
+Surface detail is genuinely good: fine cracks, bark texture, recessed features.</p>
+<p><strong>What it is not:</strong> a finished printable object. Expect real Blender work afterward
+(hollowing, wall thickness, supports, splitting for print volume). On my project the mesh
+pipeline was one week and the Blender/fabrication work was about four.</p>
+<hr />
+<h2 id="hardware">Hardware</h2>
+<p>TRELLIS.2 and Wan 2.2 14B are both heavy. Pick your lane:</p>
+<table>
+<thead>
+<tr>
+<th>VRAM</th>
+<th>Orbit video</th>
+<th>TRELLIS.2</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>24–32 GB</strong> (4090 / 5090)</td>
+<td>Wan 2.2 I2V 14B fp16, 1024×1024, 121 frames</td>
+<td><code>pipeline_type=1024</code>, SSR 32, <code>low_vram=False</code></td>
+<td>The happy path. Everything in this guide works as written.</td>
+</tr>
+<tr>
+<td><strong>16 GB</strong> (4080 / 4070 Ti S)</td>
+<td>Wan 2.2 I2V 14B <strong>fp8</strong> or GGUF Q6, 832×832, 81 frames</td>
+<td><code>pipeline_type=1024</code>, SSR 32, <code>low_vram=True</code></td>
+<td>Works. Slower. Keep <code>keep_models_loaded=False</code>.</td>
+</tr>
+<tr>
+<td><strong>12 GB</strong> (3060 / 4070)</td>
+<td>Wan 2.2 <strong>5B ti2v</strong> at 704×704, 61 frames</td>
+<td><code>pipeline_type=512</code>, SSR 32, <code>low_vram=True</code>, <code>downsampling=32</code></td>
+<td>Tight but viable. Expect softer geometry. Skip the refiner if you OOM.</td>
+</tr>
+<tr>
+<td><strong>&lt; 12 GB</strong></td>
+<td>—</td>
+<td>—</td>
+<td>Not realistic locally. Rent a cloud GPU for the mesh stage.</td>
+</tr>
+</tbody>
+</table>
+<p><code>pipeline_type=1536_cascade</code> OOMs even on 32 GB for a reasonably complex subject
+(~41K tokens). Don't reach for it.</p>
+<p><strong>System RAM matters too.</strong> With <code>low_vram=True</code> the models shuttle between GPU and system
+RAM constantly. 32 GB system RAM minimum, 64 GB comfortable.</p>
+<hr />
+<h2 id="install">Install</h2>
+<h3 id="1-comfyui-trellis2">1. ComfyUI-Trellis2</h3>
+<pre><code class="language-bash">cd ComfyUI/custom_nodes
+git clone https://github.com/visualbruno/ComfyUI-Trellis2
+</code></pre>
+<p>Then the wheels. <strong>This is the step that eats an afternoon.</strong> Read carefully:</p>
+<pre><code class="language-bash"># Activate your ComfyUI venv FIRST
+cd ComfyUI
+source .venv/bin/activate          # Windows: .\.venv\Scripts\activate
+
+cd custom_nodes/ComfyUI-Trellis2
+pip install --no-deps ./wheels/&lt;platform&gt;/&lt;TorchXXXX&gt;/&lt;CUDA XX.X&gt;/cumesh-*.whl
+pip install --no-deps ./wheels/&lt;platform&gt;/&lt;TorchXXXX&gt;/&lt;CUDA XX.X&gt;/flex_gemm-*.whl
+pip install --no-deps ./wheels/&lt;platform&gt;/&lt;TorchXXXX&gt;/&lt;CUDA XX.X&gt;/nvdiffrast-*.whl
+pip install --no-deps ./wheels/&lt;platform&gt;/&lt;TorchXXXX&gt;/&lt;CUDA XX.X&gt;/o_voxel-*.whl
+</code></pre>
+<p>Three rules, each learned the hard way:</p>
+<ul>
+<li><strong><code>--no-deps</code> is mandatory.</strong> Without it, pip decides it needs a different PyTorch,
+  uninstalls yours, and fails partway through — leaving a venv where <code>import torch</code> works
+  but <code>torch-&lt;version&gt;.dist-info</code> is gone. ComfyUI's launcher then refuses to start because
+  it can't read package metadata, and <code>pip install --force-reinstall torch</code> <em>also</em> fails
+  because there's no <code>RECORD</code> file to uninstall from. The way out is deleting the
+  <code>torch-*.dist-info</code> directory by hand and reinstalling. Just use <code>--no-deps</code>.</li>
+<li><strong>Match the CUDA subfolder to your torch build, not your driver.</strong> Check with
+  <code>python -c "import torch; print(torch.__version__)"</code>. If it says <code>2.10.0+cu130</code>, you want
+  the CUDA 13.x wheels. Picking wrong gives you a <code>DLL load failed</code> on <code>cumesh._C</code> at startup.</li>
+<li><strong>Stop ComfyUI before installing.</strong> Windows locks loaded <code>.pyd</code>/<code>.dll</code> files and the
+  install fails with <code>Access is denied</code>.</li>
+</ul>
+<p>Verify it loaded:</p>
+<pre><code class="language-bash">python scripts/comfy_workflow.py inputs Trellis2MeshWithVoxelMultiViewGenerator
+</code></pre>
+<h3 id="2-multi-view-refiner-recommended">2. Multi-view refiner (recommended)</h3>
+<p>The stock refiner accepts only one reference image. It renders your mesh from several
+internal angles and compares all of them against that single photo, which <strong>symmetrizes
+asymmetric designs</strong> — detail from one cheek bleeds onto the other. If your subject is
+asymmetric, you want this add-on:</p>
+<pre><code class="language-bash">cd ComfyUI/custom_nodes
+git clone https://github.com/cuzelac/ComfyUI-Trellis2-MultiViewRefiner
+</code></pre>
+<p>It's a drop-in that adds one node, <code>Trellis2 - Mesh Refiner Multi-View</code>, taking up to four
+views with a <code>blend_temperature</code> control. MIT, and it fails loudly with a clear error if
+upstream ComfyUI-Trellis2 changes underneath it.</p>
+<h3 id="3-models">3. Models</h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TRELLIS.2-4B</code></td>
+<td>Auto-downloads from HF on first run (~8 GB)</td>
+</tr>
+<tr>
+<td><code>wan2.2_i2v_high_noise_14B</code> + <code>low_noise_14B</code></td>
+<td><code>models/diffusion_models/wan2.2/</code></td>
+</tr>
+<tr>
+<td><code>umt5_xxl_fp8_e4m3fn_scaled.safetensors</code></td>
+<td><code>models/text_encoders/</code></td>
+</tr>
+<tr>
+<td><code>wan2.2_vae.safetensors</code></td>
+<td><code>models/vae/</code></td>
+</tr>
+<tr>
+<td>Orbit/surround camera LoRA</td>
+<td><code>models/loras/wan22/</code></td>
+</tr>
+<tr>
+<td>Wan2.2-Lightning 4-step LoRA</td>
+<td><code>models/loras/Wan2.2-Lightning/</code></td>
+</tr>
+</tbody>
+</table>
+<p>The orbit LoRA is the one non-obvious dependency — search Civitai for a Wan 2.2 "surround
+camera" or "orbit" LoRA. Mine uses trigger word <code>ymq</code> and is applied to the <strong>high-noise
+model only</strong> (the file is literally named <code>Surround camera High - no low</code>). Camera motion is
+decided early in sampling, so that's where the LoRA needs to be. Whichever LoRA you get,
+check its trigger word and update the prompt in <code>workflows/00_wan22_orbit.json</code>.</p>
+<h3 id="4-python-deps-for-the-helper-scripts">4. Python deps for the helper scripts</h3>
+<pre><code class="language-bash">pip install opencv-python numpy      # comfy_workflow.py is stdlib-only
+</code></pre>
+<hr />
+<h2 id="the-pipeline">The pipeline</h2>
+<div class="pipe">hero image
+   │
+   ├─ 1. orbit video (Wan 2.2 I2V)          <b>&larr; the important one</b>
+   ├─ 2. extract 4 frames + VERIFY          <b>&larr; where projects go wrong</b>
+   ├─ 3. mask out anything unwanted (manual)
+   ├─ 4. CLAHE preprocess                   <b>&larr; &quot;model food&quot;</b>
+   ├─ 5. generate geometry (TRELLIS.2)
+   ├─ 6. refine (multi-view)
+   └─ 7. texture (using ORIGINAL COLOR images)
+   │
+   └→ GLB → Blender
+</div>
+<hr />
+<h3 id="stage-0-prepare-the-hero-image">Stage 0 — Prepare the hero image</h3>
+<ul>
+<li><strong>Square-ish, subject centered, filling most of the frame.</strong></li>
+<li><strong>Flat, even lighting.</strong> This matters more than it sounds. Dramatic lighting will be
+  interpreted as geometry later. If you're generating the concept art too, render a
+  neutral studio-lit variant specifically for this pipeline.</li>
+<li><strong>Crop tightly to what you actually want.</strong> If your subject is a mask, crop out the neck.
+  Generative models have strong anatomical priors — leave a neck visible and every
+  downstream stage will keep giving you one back. Cropping the source was the single
+  biggest quality win on my project.</li>
+<li>Plain, uncluttered background.</li>
+</ul>
+<h3 id="stage-1-orbit-video">Stage 1 — Orbit video</h3>
+<p><strong>Use image-to-video. Do not use an image-editing model to "rotate" your subject.</strong></p>
+<p>This is the central lesson of the whole guide, so here's why.</p>
+<p>The obvious approach is to take your hero image into Qwen Image Edit (or similar) and prompt
+<em>"rotate this 90 degrees to show the left side."</em> It works. The outputs look completely
+plausible. I did exactly this and it cost me weeks.</p>
+<p>The problem is that each view is generated <strong>independently</strong>, and the angles drift. A view
+labeled 90° is actually somewhere between 75° and 100°. Worse, individual features drift on
+their own — on my subject the ears would render at a different pitch than the head geometry
+implied. Reviewing images one at a time, which is how you naturally review images, reveals
+nothing wrong.</p>
+<p>But TRELLIS.2 isn't looking at them one at a time. It's reconciling four images that
+describe geometrically incompatible objects. Given contradictory evidence about where the
+ears were, it did something reasonable: <strong>it built four ears.</strong></p>
+<p>I spent multiple full experiment rounds treating this as a generation problem — raising
+guidance strength, sweeping seeds, tuning blend temperature. My notes from that period say
+things like <em>"guide=12 reliably suppresses extra-ear artifact."</em> All true, and all beside
+the point. I was tuning a model to compensate for bad input.</p>
+<p><strong>The fix:</strong> ask a model to <em>perform</em> a rotation continuously rather than <em>imagine</em> one
+repeatedly. Run the hero image through image-to-video with a turntable prompt, then extract
+frames. A video model has to maintain temporal coherence across every intermediate frame —
+it can't let a feature drift between views, because that drift would be visible as the
+object deforming mid-spin. The frames you pull out are genuinely consistent views of one object.</p>
+<p>The four-ear artifact vanished immediately, at default settings.</p>
+<p><strong>Workflow:</strong> <code>workflows/00_wan22_orbit.json</code></p>
+<pre><code class="language-bash">python scripts/comfy_workflow.py verify workflows/00_wan22_orbit.json
+python scripts/comfy_workflow.py run workflows/00_wan22_orbit.json
+</code></pre>
+<p>Key settings:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resolution</td>
+<td>1024×1024</td>
+<td>Square keeps the subject centered through the turn</td>
+</tr>
+<tr>
+<td>Length</td>
+<td>121 frames</td>
+<td>Enough to land cleanly on all four cardinals</td>
+</tr>
+<tr>
+<td>Sampler stage 1</td>
+<td>30 steps, cfg 3.5, <code>euler_ancestral</code>, steps 0–10</td>
+<td>High-noise model: establishes camera motion</td>
+</tr>
+<tr>
+<td>Sampler stage 2</td>
+<td>30 steps, cfg 2.4, <code>dpmpp_2m_sde</code>, steps 10–end</td>
+<td>Low-noise model: resolves detail</td>
+</tr>
+<tr>
+<td><code>ModelSamplingSD3</code> shift</td>
+<td>8</td>
+<td>Both models</td>
+</tr>
+</tbody>
+</table>
+<p>The prompt matters. Mine:</p>
+<blockquote>
+<p><code>ymq, studio product shot, centered composition, surround camera movement, the camera circles 360 degrees from the front to the back of the subject, &lt;YOUR SUBJECT&gt;, neutral gray studio backdrop with soft gradient lighting</code></p>
+</blockquote>
+<p>And the negative prompt is doing real work — note what's in it:</p>
+<blockquote>
+<p><code>object rotation, camera shake, jump cuts, teleporting camera, multiple objects, deformation, melting, warping, changing shape, zooming, dolly movement, tilt, pitch, roll, scene change</code></p>
+</blockquote>
+<p><strong>We explicitly negative-prompt "object rotation."</strong> We want the <em>camera</em> to orbit a
+<em>stationary</em> subject. If the object spins instead, lighting and shadows travel across the
+surface and you get baked-in highlights that lie about the geometry. Same reason <code>tilt</code>,
+<code>pitch</code>, <code>roll</code>, and <code>zoom</code> are all suppressed: any camera motion other than a level orbit
+changes the apparent proportions between frames.</p>
+<h3 id="stage-2-extract-frames-then-actually-verify-them">Stage 2 — Extract frames, then actually verify them</h3>
+<pre><code class="language-bash"># Look at what you got before trusting any math
+python scripts/extract_frames.py orbit.mp4 --contact-sheet -o ./views/
+
+# Pick the real cardinal frames off the sheet
+python scripts/extract_frames.py orbit.mp4 --frames 0,31,61,92 -o ./views/
+</code></pre>
+<p>The orbit is rarely exactly 360° and rarely starts exactly at front, so proportional
+spacing is a starting guess, not an answer.</p>
+<p><strong>Verify the four views against each other, not individually.</strong> Pick a distinctive feature —
+an ear tip, a brow ridge, the end of a muzzle — and confirm it lands where it should in all
+four. A view that looks fine alone can still be geometrically wrong.</p>
+<blockquote>
+<p><strong>Diagnostic:</strong> duplicated or contradictory geometry in your mesh — extra ears, doubled
+features, phantom limbs — means inconsistent input views. It does <strong>not</strong> mean bad
+generation parameters. Go back and fix the views. Don't open a parameter sweep.</p>
+</blockquote>
+<h3 id="stage-3-mask-out-what-you-dont-want">Stage 3 — Mask out what you don't want</h3>
+<p>The video model will happily render parts you cropped out of the source. Mine kept adding a
+neck, because it knows heads have necks.</p>
+<p>I tried to solve this generatively for hours: cropping, inpainting along the cut line,
+explicit prompts for a hollow mask shape. The model's anatomical prior won every time.</p>
+<p>The fix was ten minutes in Photoshop, masking the neck out of each side and rear view by hand.</p>
+<p>Generative tools are extraordinary at producing plausible <em>content</em> and stubbornly bad at
+producing <em>absence</em>. Knowing when to stop negotiating with the model and just open an image
+editor is a real skill. Use a soft edge and fill with mid-gray, not black or white — a hard
+black edge reads as a geometric lip.</p>
+<h3 id="stage-4-clahe-preprocessing-model-food">Stage 4 — CLAHE preprocessing ("model food")</h3>
+<p>TRELLIS.2 reads color literally. Warm light becomes geometry. A specular highlight across a
+cheek becomes a sharp ridge. On my project the ember glow in the concept art produced false
+cheek ridges and <em>inverted</em> surface cracks — raised where they should have been recessed.</p>
+<pre><code class="language-bash">python scripts/preprocess_views.py views/*.png -o ./clahe/ --compare
+</code></pre>
+<p>What it does, in order:</p>
+<ol>
+<li><strong>Custom grayscale</strong>, 15% R / 65% G / 20% B. The green channel carries the best
+   structural detail; red is dominated by warm lighting.</li>
+<li><strong>Specular suppression</strong> — pixels above the 90th percentile blend toward a
+   Gaussian-blurred local average. Kills hot spots without flattening form.</li>
+<li><strong>CLAHE</strong>, clip 3.0, tile 8×8. Boosts local surface texture without amplifying broad
+   lighting gradients.</li>
+<li><strong>3-channel RGB output.</strong> Non-negotiable — TRELLIS nodes reject single-channel PNGs with
+   <code>TypeError: Cannot handle this data type: (1, 1, W), |u1</code>.</li>
+</ol>
+<p>Use <code>--compare</code> to get a side-by-side of every stage. If your source has <em>flat</em> lighting
+already, try <code>--clip 2.0</code> — the default is tuned for images with strong lighting to strip out.</p>
+<p><strong>Keep your original color views.</strong> You need them again in Stage 7.</p>
+<h3 id="stage-5-generate-geometry">Stage 5 — Generate geometry</h3>
+<p>Upload the four CLAHE images to <code>ComfyUI/input/</code>, then:</p>
+<pre><code class="language-bash">python scripts/comfy_workflow.py verify workflows/01_geometry_fast.json
+python scripts/comfy_workflow.py run workflows/01_geometry_fast.json --set 10.seed=42
+</code></pre>
+<p><code>01_geometry_fast.json</code> deliberately <strong>skips refinement and texturing</strong> — those add 10–60
+minutes per run. Iterate on geometry first; only run the full pipeline once you've got a
+base mesh you like.</p>
+<p>Settings that came out of ~25 experiments:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+<th>What we found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sparse_structure_resolution</code></td>
+<td><strong>32</strong></td>
+<td>The sweet spot. 64 doubles runtime for marginal gain. 128 OOMs or goes noisy. 48 fragments.</td>
+</tr>
+<tr>
+<td><code>shape_steps</code></td>
+<td><strong>50</strong></td>
+<td>Default 25 is too few for detailed subjects.</td>
+</tr>
+<tr>
+<td><code>shape_guidance_strength</code></td>
+<td><strong>12.0</strong></td>
+<td>Deeper recesses. Default 6.5 is too shallow. Above ~15 gets artifacty.</td>
+</tr>
+<tr>
+<td><code>shape_guidance_rescale</code></td>
+<td><strong>0.05</strong></td>
+<td>Produces chunky, fissured surface texture.</td>
+</tr>
+<tr>
+<td><code>shape_guidance_interval_start</code></td>
+<td>0.1</td>
+<td>0.0 is the <em>only</em> way to get fine crackling detail, but costs stability. Try it if your subject needs it.</td>
+</tr>
+<tr>
+<td><code>pipeline_type</code></td>
+<td><strong>1024</strong></td>
+<td>1536_cascade OOMs on 32 GB.</td>
+</tr>
+<tr>
+<td><code>sampler</code></td>
+<td><strong>euler</strong></td>
+<td>rk5 is comparable at equal steps; rk4 gave nothing.</td>
+</tr>
+<tr>
+<td><code>blend_temperature</code></td>
+<td>1.0</td>
+<td>Leave at default here; tighten it in refinement instead.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Seed matters more than you'd like.</strong> The generation seed controls <em>structural</em> geometry,
+and structural defects are unfixable downstream. Across an 8-seed sweep on identical
+settings, one seed always doubled an ear, another always punched holes under the eyelids, and
+a third was clean. Run 3–4 seeds early and pick a structurally sound base before you invest
+in refinement.</p>
+<h3 id="stage-6-refine">Stage 6 — Refine</h3>
+<pre><code class="language-bash">python scripts/comfy_workflow.py run workflows/02_generate_and_refine.json
+</code></pre>
+<p>This regenerates and then refines, exporting both a pre-refine and a refined GLB so you can
+compare.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+<th>What we found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blend_temperature</code></td>
+<td><strong>0.3</strong></td>
+<td>The big lever. Tighter = each view has sharper influence at its own angle. Won a round-robin against 0.5, 1.0, and 2.0.</td>
+</tr>
+<tr>
+<td><code>shape_steps</code></td>
+<td><strong>25</strong></td>
+<td>15 is a gentler lever that preserves surface texture — but <em>only</em> at looser blend. At 0.3 it under-converges.</td>
+</tr>
+<tr>
+<td><code>shape_guidance_strength</code></td>
+<td><strong>6.5</strong></td>
+<td>Default. 3.0 improves ears but kills fine surface detail when combined with tight blending.</td>
+</tr>
+<tr>
+<td><code>downsampling</code></td>
+<td><strong>16</strong></td>
+<td>Valid values are 16, 32, 64 only. 8 is rejected. 32 slightly reduces symmetry bleed at real cost to detail.</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>12345</td>
+<td>The refiner seed affects surface detail and symmetry-breaking, not structure. Default won for us.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Combinations don't stack.</strong> Individually-good settings frequently hurt together —
+<code>guidance=3.0</code> + <code>blend=0.3</code> + <code>steps=15</code> lost fine detail almost completely. Test
+combinations explicitly.</p>
+<p>Refinement reliably improves recessed detail and edges, and trades a little fine crackling
+for broader surface texture.</p>
+<h3 id="stage-7-texture">Stage 7 — Texture</h3>
+<p><strong>This is the two-image insight, and it's the one people miss.</strong></p>
+<p>The CLAHE images built the <em>shape</em>. They're grayscale and lighting-stripped, which is exactly
+wrong for appearance. For texturing, feed the <strong>original color views</strong> onto the refined geometry.</p>
+<pre><code class="language-bash">python scripts/comfy_workflow.py verify workflows/03_texture_from_glb.json
+python scripts/comfy_workflow.py run workflows/03_texture_from_glb.json
+</code></pre>
+<p><code>Trellis2LoadMesh</code> takes a GLB path directly, so you can texture an existing mesh without
+re-running generation and refinement.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>texture_steps</code></td>
+<td>25</td>
+</tr>
+<tr>
+<td><code>texture_guidance_strength</code></td>
+<td>3.0</td>
+</tr>
+<tr>
+<td><code>resolution</code></td>
+<td>1536</td>
+</tr>
+<tr>
+<td><code>texture_size</code></td>
+<td>4096</td>
+</tr>
+<tr>
+<td><code>alpha_mode</code></td>
+<td>OPAQUE</td>
+</tr>
+</tbody>
+</table>
+<p>Expect ~90 MB for a 4096px-textured GLB. (Conveniently under GitHub's 100 MB file limit if
+you want to throw it on GitHub Pages with <code>&lt;model-viewer&gt;</code> to show someone — just remember
+to add an empty <code>.nojekyll</code> file or Pages renders your README instead of your page.)</p>
+<blockquote>
+<p>Of the four clean workflows, <strong>this is the one I'm least confident about</strong> —
+<code>Trellis2MeshTexturingMultiView</code>'s exact parameter names couldn't be cross-checked against
+a known-good API export the way the others could. Run <code>verify</code> on it first. If names have
+drifted, <code>python scripts/comfy_workflow.py inputs Trellis2MeshTexturingMultiView</code> prints
+the truth.</p>
+</blockquote>
+<hr />
+<h2 id="gotchas">Gotchas</h2>
+<p><strong>ComfyUI silently ignores unknown parameter names.</strong> Misspell one and the node uses its
+default, the job reports success, and your output quietly ignored half your settings. This is
+the single most expensive failure mode in the whole stack. Always <code>verify</code> first. Known
+real-world mismatches: <code>target_face_num</code> (not <code>target_face_count</code>), <code>reorient_vertices</code> (not
+<code>rotation</code>), <code>file_format</code> (not <code>format</code>), <code>shape_rescale_t</code> (not <code>shape_guidance_rescale_t</code>).</p>
+<p><strong><code>get_history</code> lies about success.</strong> It can report <code>output_nodes=0</code> for both a successful
+GLB export and a hard failure. Use <code>/history/&lt;prompt_id&gt;</code> and check <code>status</code> — which is what
+<code>comfy_workflow.py run</code> does.</p>
+<p><strong>After a CUDA OOM, restart ComfyUI.</strong> A <code>cudaErrorIllegalAddress</code> kills the worker thread;
+queued jobs then sit "pending" forever and no amount of waiting helps.</p>
+<p><strong>Parallel API calls cascade-fail.</strong> If one job in a batch errors, its siblings often error
+too. Retry individually rather than re-queuing the batch.</p>
+<p><strong>Port conflicts.</strong> An old ComfyUI process holding <code>:8188</code> makes the new instance bind
+<code>:8189</code> — and you'll queue jobs to a server you're not watching. Kill the old process first.</p>
+<p><strong>Desktop-app stdout bug.</strong> ComfyUI Desktop's <code>--log-stdout</code> pipe can go stale, and then
+<em>any</em> <code>print()</code> during node init throws <code>OSError: [Errno 22]</code>. This cascades — every custom
+node that prints a banner at startup fails to import, which looks like a dozen unrelated
+node packs breaking at once. Restarting usually clears it.</p>
+<hr />
+<h2 id="whats-in-this-bundle">What's in this bundle</h2>
+<pre><code>index.html                         this guide, rendered — open it in a browser
+README.md                          the same content in Markdown (the source of truth)
+build_site.py                      regenerates index.html from README.md
+scripts/
+  comfy_workflow.py                verify / run / inspect API workflows (stdlib only)
+  extract_frames.py                pull cardinal views out of an orbit video
+  preprocess_views.py              CLAHE &quot;model food&quot; preprocessing
+workflows/
+  00_wan22_orbit.json              Wan 2.2 I2V turntable
+  01_geometry_fast.json            multi-view geometry, no refine — for iteration
+  02_generate_and_refine.json      full generate + multi-view refine
+  03_texture_from_glb.json         texture an existing GLB with color views
+  originals-from-chris/
+    I2V Rotate Object - wan2.2_image2video.json   my actual orbit workflow (UI format)
+    MR_base.json                                  multi-view gen + stock refiner (API)
+    MR1_A1.json                                   a refiner param-sweep variant (API)
+    Trellis2_High_Quality.json                    single-view full pipeline (UI format)
+    Trellis2_Master_KitchenSink.json              214-node everything workflow (UI format)
+</code></pre>
+<p>The originals need these custom node packs to load: <code>rgthree-comfy</code>, <code>ComfyUI-Custom-Scripts</code>
+(pysssss), <code>ComfyUI-Frame-Interpolation</code> (RIFE), <code>ComfyUI-Olm-DragCrop</code>, <code>wlsh_nodes</code>, and
+<code>ComfyUI_essentials</code>. The clean workflows need none of them.</p>
+<p><code>Trellis2_Master_KitchenSink.json</code> includes a Qwen Image Edit rotation path. <strong>Ignore that
+part</strong> — it's the approach this guide tells you not to use. It's included because its
+texturing and mesh-loading sections are useful references.</p>
+<h3 id="reading-it-offline-or-hosting-it">Reading it offline or hosting it</h3>
+<p>Open <code>index.html</code> in any browser — everything is inlined, no server needed, and the download
+links work off the local filesystem.</p>
+<p>To host it on GitHub Pages: push this folder to a repo, then Settings → Pages → deploy from
+branch. The <code>.nojekyll</code> file is already there, which matters — without it Jekyll renders
+<code>README.md</code> and ignores <code>index.html</code> entirely.</p>
+<p>To edit: change <code>README.md</code>, then <code>pip install markdown &amp;&amp; python build_site.py</code>. The nav,
+the download cards, and their file sizes all regenerate from the folder contents.</p>
+<hr />
+<h2 id="rough-time-budget">Rough time budget</h2>
+<p>From my project, so you can calibrate:</p>
+<ul>
+<li>Environment setup and wheel-wrangling: <strong>1–2 days.</strong> Not a joke.</li>
+<li>Orbit video + frame extraction + masking: <strong>half a day</strong></li>
+<li>Preprocessing: <strong>an hour</strong></li>
+<li>Geometry experiments to a mesh you like: <strong>2–3 days</strong></li>
+<li>Refinement tuning: <strong>1–2 days</strong></li>
+<li>Texturing: <strong>a few hours</strong></li>
+</ul>
+<p>Call it a week to a good textured mesh, assuming the install cooperates. Then budget
+several more weeks for Blender and fabrication if you're actually printing the thing.</p>
+<hr />
+<p><em>Method developed for the donkey headdress in Pocket Opera's</em> A Midsummer Night's Dream,
+<em>2026. Questions → Chris.</em></p>
+<h2 id="downloads">Downloads</h2>
+<p>Everything below is a direct download. Right-click &rarr; Save if your browser tries to render it.</p>
+<div class="dl-group"><h3>Scripts</h3>
+<p class="dl-note">Helper tooling. <code>comfy_workflow.py</code> is stdlib-only; the other two need <code>opencv-python</code>.</p><div class="dl">
+<a class="card" href="scripts/comfy_workflow.py" download><span class="ic">PY</span><span class="tx"><span class="nm">comfy_workflow.py</span><span class="ds">Validate API workflows against your live ComfyUI, then run them. &middot; 10 KB</span></span></a>
+<a class="card" href="scripts/extract_frames.py" download><span class="ic">PY</span><span class="tx"><span class="nm">extract_frames.py</span><span class="ds">Pull cardinal views out of an orbit video. &middot; 5 KB</span></span></a>
+<a class="card" href="scripts/preprocess_views.py" download><span class="ic">PY</span><span class="tx"><span class="nm">preprocess_views.py</span><span class="ds">CLAHE &ldquo;model food&rdquo; preprocessing. &middot; 7 KB</span></span></a>
+</div></div>
+<div class="dl-group"><h3>Clean workflows<span class="tag check">verify first</span></h3>
+<p class="dl-note">API format. Structurally checked, never executed &mdash; <strong>run <code>verify</code> before trusting these</strong>.</p><div class="dl">
+<a class="card" href="workflows/00_wan22_orbit.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">00_wan22_orbit.json</span><span class="ds">Wan 2.2 image-to-video turntable. &middot; 4 KB</span></span></a>
+<a class="card" href="workflows/01_geometry_fast.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">01_geometry_fast.json</span><span class="ds">Multi-view geometry only. For fast iteration. &middot; 4 KB</span></span></a>
+<a class="card" href="workflows/02_generate_and_refine.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">02_generate_and_refine.json</span><span class="ds">Full generate + multi-view refine. &middot; 6 KB</span></span></a>
+<a class="card" href="workflows/03_texture_from_glb.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">03_texture_from_glb.json</span><span class="ds">Texture an existing GLB with colour views. &middot; 3 KB</span></span></a>
+</div></div>
+<div class="dl-group"><h3>Chris&rsquo;s originals<span class="tag good">known good</span></h3>
+<p class="dl-note">The files that actually ran and produced the final mesh. Cluttered and rig-specific, but known good.</p><div class="dl">
+<a class="card" href="workflows/originals-from-chris/I2V%20Rotate%20Object%20-%20wan2.2_image2video.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">I2V Rotate Object - wan2.2_image2video.json</span><span class="ds">The real orbit workflow (UI format). &middot; 69 KB</span></span></a>
+<a class="card" href="workflows/originals-from-chris/MR_base.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">MR_base.json</span><span class="ds">Multi-view generation + stock refiner (API format). &middot; 6 KB</span></span></a>
+<a class="card" href="workflows/originals-from-chris/MR1_A1.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">MR1_A1.json</span><span class="ds">A refiner parameter-sweep variant (API format). &middot; 4 KB</span></span></a>
+<a class="card" href="workflows/originals-from-chris/Trellis2_High_Quality.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">Trellis2_High_Quality.json</span><span class="ds">Single-view full pipeline (UI format). &middot; 29 KB</span></span></a>
+<a class="card" href="workflows/originals-from-chris/Trellis2_Master_KitchenSink.json" download><span class="ic">JSON</span><span class="tx"><span class="nm">Trellis2_Master_KitchenSink.json</span><span class="ds">214-node everything workflow (UI format). &middot; 377 KB</span></span></a>
+</div></div>
+    <div class="foot">
+      Method developed for the donkey headdress in Pocket Opera&rsquo;s
+      <em>A Midsummer Night&rsquo;s Dream</em>, 2026.
+    </div>
+  </main>
+</div>
+<div class="top">&uarr;</div>
+<script>
+const heads=[...document.querySelectorAll('.main h2[id],.main h3[id]')];
+const links=new Map([...document.querySelectorAll('nav a')].map(a=>[a.getAttribute('href').slice(1),a]));
+const obs=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting)return;
+    links.forEach(a=>a.classList.remove('active'));
+    const a=links.get(e.target.id); if(a)a.classList.add('active');
+  });
+},{rootMargin:'-10% 0px -80% 0px'});
+heads.forEach(h=>obs.observe(h));
+
+const btn=document.querySelector('.top');
+addEventListener('scroll',()=>btn.classList.toggle('on',scrollY>700));
+btn.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+</script>
+</body>
+</html>

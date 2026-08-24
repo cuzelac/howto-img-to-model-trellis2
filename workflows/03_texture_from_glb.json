@@ -1,0 +1,139 @@
+{
+  "1": {
+    "class_type": "Trellis2LoadModel",
+    "inputs": {
+      "modelname": "microsoft/TRELLIS.2-4B",
+      "backend": "sdpa",
+      "device": "cuda",
+      "low_vram": true,
+      "keep_models_loaded": false
+    }
+  },
+  "2": {
+    "class_type": "Trellis2LoadMesh",
+    "inputs": {
+      "glb_path": "input/mv_Refined_00001_.glb"
+    }
+  },
+  "3": {
+    "class_type": "Trellis2LoadImageWithTransparency",
+    "inputs": {
+      "image": "color_front.png"
+    }
+  },
+  "4": {
+    "class_type": "Trellis2LoadImageWithTransparency",
+    "inputs": {
+      "image": "color_left.png"
+    }
+  },
+  "5": {
+    "class_type": "Trellis2LoadImageWithTransparency",
+    "inputs": {
+      "image": "color_back.png"
+    }
+  },
+  "6": {
+    "class_type": "Trellis2LoadImageWithTransparency",
+    "inputs": {
+      "image": "color_right.png"
+    }
+  },
+  "7": {
+    "class_type": "Trellis2PreProcessImage",
+    "inputs": {
+      "image": [
+        "3",
+        2
+      ],
+      "padding": 25,
+      "remove_background": true
+    }
+  },
+  "8": {
+    "class_type": "Trellis2PreProcessImage",
+    "inputs": {
+      "image": [
+        "4",
+        2
+      ],
+      "padding": 25,
+      "remove_background": true
+    }
+  },
+  "9": {
+    "class_type": "Trellis2PreProcessImage",
+    "inputs": {
+      "image": [
+        "5",
+        2
+      ],
+      "padding": 25,
+      "remove_background": true
+    }
+  },
+  "10": {
+    "class_type": "Trellis2PreProcessImage",
+    "inputs": {
+      "image": [
+        "6",
+        2
+      ],
+      "padding": 25,
+      "remove_background": true
+    }
+  },
+  "11": {
+    "class_type": "Trellis2MeshTexturingMultiView",
+    "inputs": {
+      "pipeline": [
+        "1",
+        0
+      ],
+      "trimesh": [
+        "2",
+        0
+      ],
+      "front_image": [
+        "7",
+        0
+      ],
+      "left_image": [
+        "8",
+        0
+      ],
+      "back_image": [
+        "9",
+        0
+      ],
+      "right_image": [
+        "10",
+        0
+      ],
+      "seed": 12345,
+      "texture_steps": 25,
+      "texture_guidance_strength": 3,
+      "texture_guidance_rescale": 0.2,
+      "texture_rescale_t": 3,
+      "resolution": 1536,
+      "texture_size": 4096,
+      "alpha_mode": "OPAQUE",
+      "texture_guidance_interval_start": 0,
+      "texture_guidance_interval_end": 0.9,
+      "front_axis": "z",
+      "blend_temperature": 1.0,
+      "sampler": "euler"
+    }
+  },
+  "12": {
+    "class_type": "Trellis2ExportMesh",
+    "inputs": {
+      "trimesh": [
+        "11",
+        0
+      ],
+      "filename_prefix": "mv_Textured",
+      "file_format": "glb"
+    }
+  }
+}
