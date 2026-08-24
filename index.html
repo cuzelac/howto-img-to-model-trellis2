@@ -150,8 +150,9 @@ li{margin:.42em 0}
 <a class="" href="#install">Install</a>
 <a class="h3" href="#1-comfyui-trellis2">1. ComfyUI-Trellis2</a>
 <a class="h3" href="#2-multi-view-refiner-recommended">2. Multi-view refiner (recommended)</a>
-<a class="h3" href="#3-models">3. Models</a>
-<a class="h3" href="#4-python-deps-for-the-helper-scripts">4. Python deps for the helper scripts</a>
+<a class="h3" href="#3-clahe-preprocessor-node-optional">3. CLAHE preprocessor node (optional)</a>
+<a class="h3" href="#4-models">4. Models</a>
+<a class="h3" href="#5-python-deps-for-the-helper-scripts">5. Python deps for the helper scripts</a>
 <a class="" href="#the-pipeline">The pipeline</a>
 <a class="h3" href="#stage-0-prepare-the-hero-image">Stage 0 — Prepare the hero image</a>
 <a class="h3" href="#stage-1-orbit-video">Stage 1 — Orbit video</a>
@@ -305,7 +306,14 @@ git clone https://github.com/cuzelac/ComfyUI-Trellis2-MultiViewRefiner
 <p>It's a drop-in that adds one node, <code>Trellis2 - Mesh Refiner Multi-View</code>, taking up to four
 views with a <code>blend_temperature</code> control. MIT, and it fails loudly with a clear error if
 upstream ComfyUI-Trellis2 changes underneath it.</p>
-<h3 id="3-models">3. Models</h3>
+<h3 id="3-clahe-preprocessor-node-optional">3. CLAHE preprocessor node (optional)</h3>
+<pre><code class="language-bash">cd ComfyUI/custom_nodes
+git clone https://github.com/cuzelac/ComfyUI-CLAHE-Preprocessor
+</code></pre>
+<p>Does the Stage 4 image preprocessing inside ComfyUI with a live preview, instead of running
+a script over files. Optional — <code>scripts/preprocess_views.py</code> does the same job — but much
+nicer for tuning. Details in <a href="#stage-4-clahe-preprocessing-model-food">Stage 4</a>.</p>
+<h3 id="4-models">4. Models</h3>
 <table>
 <thead>
 <tr>
@@ -345,7 +353,7 @@ camera" or "orbit" LoRA. Mine uses trigger word <code>ymq</code> and is applied 
 model only</strong> (the file is literally named <code>Surround camera High - no low</code>). Camera motion is
 decided early in sampling, so that's where the LoRA needs to be. Whichever LoRA you get,
 check its trigger word and update the prompt in <code>workflows/00_wan22_orbit.json</code>.</p>
-<h3 id="4-python-deps-for-the-helper-scripts">4. Python deps for the helper scripts</h3>
+<h3 id="5-python-deps-for-the-helper-scripts">5. Python deps for the helper scripts</h3>
 <pre><code class="language-bash">pip install opencv-python numpy      # comfy_workflow.py is stdlib-only
 </code></pre>
 <hr />
@@ -499,6 +507,30 @@ cheek ridges and <em>inverted</em> surface cracks — raised where they should h
 </ol>
 <p>Use <code>--compare</code> to get a side-by-side of every stage. If your source has <em>flat</em> lighting
 already, try <code>--clip 2.0</code> — the default is tuned for images with strong lighting to strip out.</p>
+<h4>Or do it inside ComfyUI</h4>
+<p>I packaged this pipeline as a node, so you can skip the script entirely:</p>
+<pre><code class="language-bash">cd ComfyUI/custom_nodes
+git clone https://github.com/cuzelac/ComfyUI-CLAHE-Preprocessor
+pip install opencv-python
+</code></pre>
+<p>It shows up as <strong>CLAHE Preprocess</strong> under <code>image/preprocessing</code>, with the same eight knobs
+(<code>red_weight</code>, <code>green_weight</code>, <code>blue_weight</code>, <code>specular_percentile</code>, <code>specular_blur</code>,
+<code>clip_limit</code>, <code>tile_size</code>) at the same defaults.</p>
+<p>The reason to prefer it: <strong>live preview with auto-update.</strong> The processed result renders on
+the node and re-renders ~500 ms after you change any parameter, so you can drag <code>clip_limit</code>
+and watch surface detail come up or blow out in real time. Tuning that takes several
+round-trips with the CLI script takes about thirty seconds here. It also handles batched
+image tensors, so you can push all four views through one node.</p>
+<p>To wire it in, put it between your loader and TRELLIS:</p>
+<pre><code>LoadImage (colour view) → CLAHE Preprocess → Trellis2PreProcessImage → …Generator
+</code></pre>
+<p>In API format the class is <code>CLAHEPreprocess</code>. If you go this route, feed the generation
+workflow your <strong>original colour views</strong> and let the node do the conversion, rather than
+pre-baking CLAHE PNGs on disk.</p>
+<p>One small caveat if you compare the two: the node replaces above-threshold pixels with the
+blurred value directly, while the CLI script ramps the blend across the bright range. Results
+are very close but not bit-identical. Either is fine — just don't mix them across views in a
+single run.</p>
 <p><strong>Keep your original color views.</strong> You need them again in Stage 7.</p>
 <h3 id="stage-5-generate-geometry">Stage 5 — Generate geometry</h3>
 <p>Upload the four CLAHE images to <code>ComfyUI/input/</code>, then:</p>

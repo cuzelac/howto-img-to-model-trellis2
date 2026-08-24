@@ -126,7 +126,18 @@ It's a drop-in that adds one node, `Trellis2 - Mesh Refiner Multi-View`, taking 
 views with a `blend_temperature` control. MIT, and it fails loudly with a clear error if
 upstream ComfyUI-Trellis2 changes underneath it.
 
-### 3. Models
+### 3. CLAHE preprocessor node (optional)
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/cuzelac/ComfyUI-CLAHE-Preprocessor
+```
+
+Does the Stage 4 image preprocessing inside ComfyUI with a live preview, instead of running
+a script over files. Optional — `scripts/preprocess_views.py` does the same job — but much
+nicer for tuning. Details in [Stage 4](#stage-4-clahe-preprocessing-model-food).
+
+### 4. Models
 
 | What | Where it goes |
 |---|---|
@@ -143,7 +154,7 @@ model only** (the file is literally named `Surround camera High - no low`). Came
 decided early in sampling, so that's where the LoRA needs to be. Whichever LoRA you get,
 check its trigger word and update the prompt in `workflows/00_wan22_orbit.json`.
 
-### 4. Python deps for the helper scripts
+### 5. Python deps for the helper scripts
 
 ```bash
 pip install opencv-python numpy      # comfy_workflow.py is stdlib-only
@@ -304,6 +315,41 @@ What it does, in order:
 
 Use `--compare` to get a side-by-side of every stage. If your source has *flat* lighting
 already, try `--clip 2.0` — the default is tuned for images with strong lighting to strip out.
+
+#### Or do it inside ComfyUI
+
+I packaged this pipeline as a node, so you can skip the script entirely:
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/cuzelac/ComfyUI-CLAHE-Preprocessor
+pip install opencv-python
+```
+
+It shows up as **CLAHE Preprocess** under `image/preprocessing`, with the same eight knobs
+(`red_weight`, `green_weight`, `blue_weight`, `specular_percentile`, `specular_blur`,
+`clip_limit`, `tile_size`) at the same defaults.
+
+The reason to prefer it: **live preview with auto-update.** The processed result renders on
+the node and re-renders ~500 ms after you change any parameter, so you can drag `clip_limit`
+and watch surface detail come up or blow out in real time. Tuning that takes several
+round-trips with the CLI script takes about thirty seconds here. It also handles batched
+image tensors, so you can push all four views through one node.
+
+To wire it in, put it between your loader and TRELLIS:
+
+```
+LoadImage (colour view) → CLAHE Preprocess → Trellis2PreProcessImage → …Generator
+```
+
+In API format the class is `CLAHEPreprocess`. If you go this route, feed the generation
+workflow your **original colour views** and let the node do the conversion, rather than
+pre-baking CLAHE PNGs on disk.
+
+One small caveat if you compare the two: the node replaces above-threshold pixels with the
+blurred value directly, while the CLI script ramps the blend across the bright range. Results
+are very close but not bit-identical. Either is fine — just don't mix them across views in a
+single run.
 
 **Keep your original color views.** You need them again in Stage 7.
 
