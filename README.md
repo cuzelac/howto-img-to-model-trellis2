@@ -7,6 +7,8 @@ This isn't theory. It's the method behind a donkey headdress that was printed, p
 and worn on stage in a production of *A Midsummer Night's Dream*. It's written down
 because getting here took about 50 mesh experiments and one bug that cost weeks.
 
+**Repo:** <https://github.com/cuzelac/howto-img-to-model-trellis2>
+
 ---
 
 ## Read this first: provenance

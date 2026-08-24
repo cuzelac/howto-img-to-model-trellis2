@@ -19,6 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "README.md")
 DST = os.path.join(HERE, "index.html")
 
+REPO_URL = "https://github.com/cuzelac/howto-img-to-model-trellis2"
+
 # Files offered as downloads, grouped into cards.
 DOWNLOADS = [
     ("Scripts", "Helper tooling. <code>comfy_workflow.py</code> is stdlib-only; "
@@ -92,6 +94,14 @@ nav a.active{color:var(--ember); border-left-color:var(--ember); background:rgba
 .masthead{border-bottom:1px solid var(--rule); padding-bottom:26px; margin-bottom:34px}
 .masthead h1{margin:0 0 12px; font-size:2.35rem; line-height:1.14; letter-spacing:-.02em}
 .standfirst{font-size:1.08rem; color:var(--ink-dim); margin:0; max-width:60ch}
+.repo{display:inline-flex; align-items:center; gap:8px; margin-top:16px;
+  padding:7px 13px; border:1px solid var(--rule); border-radius:20px;
+  background:var(--bg-card); color:var(--ink-dim);
+  font-family:var(--mono); font-size:12.4px; transition:border-color .13s,color .13s}
+.repo:hover{border-color:var(--ember); color:var(--ember); text-decoration:none}
+.repo svg{flex:none}
+.side .repo{margin:0 0 22px; font-size:11px; padding:6px 11px; gap:6px}
+.side .repo span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
 /* ---------- type ---------- */
 h2{font-size:1.42rem; margin:2.6em 0 .7em; padding-top:.35em; letter-spacing:-.01em;
@@ -243,6 +253,9 @@ def main():
         if ln.strip() == "---":
             body_start = i
             break
+        # The repo line is rendered as its own masthead link, not standfirst prose.
+        if ln.strip().startswith("**Repo:**"):
+            continue
         if ln.strip():
             stand.append(ln.strip())
     standfirst = " ".join(stand)
@@ -290,12 +303,20 @@ def main():
   <aside class="side">
     <div class="brandmark">One image &rarr; 3D</div>
     <div class="brandsub">ComfyUI &middot; Wan 2.2 &middot; TRELLIS.2</div>
+    <a class="repo" href="{REPO_URL}">
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span>View on GitHub</span>
+    </a>
     <nav>{nav}</nav>
   </aside>
   <main class="main">
     <header class="masthead">
       <h1>{html.escape(title)}</h1>
       <p class="standfirst">{html.escape(standfirst)}</p>
+      <a class="repo" href="{REPO_URL}">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span>github.com/cuzelac/howto-img-to-model-trellis2</span>
+      </a>
     </header>
     {body}
     <div class="foot">
